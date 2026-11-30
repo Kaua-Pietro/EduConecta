@@ -7,7 +7,7 @@ export async function supabaseServer() {
     cookies: {
       getAll: () => store.getAll(),
       setAll(list: { name: string; value: string; options: CookieOptions }[]) {
-        try { list.forEach(({ name, value, options }) => store.set(name, value, options)); } catch { /* chamado de Server Component: o middleware renova a sessão */ }
+        try { list.forEach(({ name, value, options }) => store.set(name, value, { ...options, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' })); } catch { /* chamado de Server Component: o middleware renova a sessão */ }
       },
     },
   });

@@ -12,7 +12,8 @@ export default async function ProvaPage({ params }: { params: Promise<{ tid: str
   if (t.finalizada_em) redirect(`/aluno/resultado/${tid}`);
   const { data: qs } = await db.rpc('questoes_da_tentativa', { p_tentativa: tid });
   const s: any = t.simulados;
-  const total = s.minutos * 60, gasto = Math.floor((Date.now() - new Date(t.iniciada_em).getTime()) / 1000);
-  return <Prova tentativa={tid} titulo={`${t.treino ? 'Treino · ' : ''}${s.titulo}`} restante={Math.max(0, total - gasto)}
-    questoes={((qs ?? []) as any[]).map(q => ({ id: q.questao_id, enunciado: q.enunciado, alternativas: q.alternativas as string[], competencia: q.competencia, marcada: q.marcada }))} />;
+  const extra = Math.min(100, Math.max(0, Number((perfil as any).tempo_extra_pct) || 0));
+  const total = Math.round(s.minutos * 60 * (100 + extra) / 100), gasto = Math.floor((Date.now() - new Date(t.iniciada_em).getTime()) / 1000);
+  return <Prova tentativa={tid} titulo={`${t.treino ? 'Treino · ' : ''}${s.titulo}`} restante={Math.max(0, total - gasto)} extra={extra}
+    questoes={((qs ?? []) as any[]).map(q => ({ id: q.questao_id, enunciado: q.enunciado, alternativas: q.alternativas as string[], competencia: q.competencia, marcada: q.marcada, imagem: q.imagem_url ?? null }))} />;
 }

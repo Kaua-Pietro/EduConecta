@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Aluno({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { db } = await exigirPerfil();
+  const { perfil, db } = await exigirPerfil();
   const { data: a } = await db.from('painel_alunos').select('*').eq('id', id).maybeSingle();
   if (!a) notFound();
   const [{ data: prog }, { data: itens }, { data: tent }, { data: reds }, { data: turma }] = await Promise.all([
@@ -19,19 +19,25 @@ export default async function Aluno({ params }: { params: Promise<{ id: string }
     db.from('redacoes').select('id,nota,status,redacao_temas(titulo)').eq('aluno_id', id).order('atualizado_em', { ascending: false }).limit(5),
     a.turma_id ? db.from('turmas').select('nome').eq('id', a.turma_id).single() : Promise.resolve({ data: null }),
   ]);
+  // Saídas da tela nos simulados (coluna da migração 0017): consulta à parte para não quebrar a página se ainda não existir.
+  const saidasDe = new Map<string, { saidas: number; fora_seg: number }>();
+  if (tent?.length) {
+    const { data: sd } = await db.from('tentativas').select('id,saidas,fora_seg').in('id', tent.map((t: any) => t.id));
+    (sd ?? []).forEach((x: any) => saidasDe.set(x.id, x));
+  }
   const feitos = new Set((prog ?? []).filter(p => p.concluido_em).map(p => p.item_id));
   const por = new Map<string, { t: number; f: number }>();
   (itens ?? []).forEach((i: any) => { const n = i.modulos?.disciplinas?.nome ?? '—'; const c = por.get(n) ?? { t: 0, f: 0 }; c.t++; if (feitos.has(i.id)) c.f++; por.set(n, c); });
   const r = riscoDe(a.ultimo_estudo, a.min_semana, a.meta_semanal_min);
   return (
     <>
-      <div className="row"><Link href="/professor" className="btn sm"><Icon n="left" s={14} /> Voltar</Link></div>
+      <div className="row sb"><Link href={perfil.papel === 'gestao' ? '/gestao/turmas?aba=acomp' : '/professor'} className="btn sm"><Icon n="left" s={14} /> Voltar</Link><Link href={`/professor/relatorio?aluno=${a.id}`} className="btn sm">Relatório (PDF/imagem)</Link></div>
       <div className="row sb"><div className="row"><Av nome={a.nome} /><div><h1 className="h1">{a.nome}</h1><p className="sub">{(turma as any)?.nome ?? 'Sem turma'} · {r.motivo}</p></div></div><span className={`pill ${r.nivel}`}>{r.rotulo}</span></div>
       <div className="facts"><div className="fact"><small>Estudo na semana</small><b>{fmtMin(a.min_semana)}</b></div><div className="fact"><small>Meta semanal</small><b>{fmtMin(a.meta_semanal_min)}</b></div><div className="fact"><small>Média nos simulados</small><b>{a.media ?? '–'}</b></div></div>
       <div className="cols">
         <div className="card"><h2 className="h2">Progresso por disciplina</h2>{por.size ? [...por.entries()].map(([n, c]) => <div key={n} style={{ marginTop: 14 }}><div className="row sb" style={{ marginBottom: 6 }}><span>{n}</span><span className="num sub">{c.f} de {c.t}</span></div><Pb p={(c.f / c.t) * 100} /></div>) : <div className="empty" style={{ marginTop: 10 }}>Sem conteúdo publicado para a turma.</div>}</div>
         <div className="stack">
-          <div className="card"><h2 className="h2">Simulados</h2><div className="list" style={{ marginTop: 6 }}>{tent?.length ? tent.map((t: any) => <div key={t.id} className="li"><div className="tx"><b>{t.simulados?.titulo}{t.treino ? ' (treino)' : ''}</b><small>{new Date(t.finalizada_em).toLocaleDateString('pt-BR')}</small></div><b className="mono">{t.nota}</b></div>) : <div className="empty">Nenhum simulado feito.</div>}</div></div>
+          <div className="card"><h2 className="h2">Simulados</h2><div className="list" style={{ marginTop: 6 }}>{tent?.length ? tent.map((t: any) => <div key={t.id} className="li"><div className="tx"><b>{t.simulados?.titulo}{t.treino ? ' (treino)' : ''}</b><small>{new Date(t.finalizada_em).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}{(saidasDe.get(t.id)?.saidas ?? 0) > 0 ? ` · saiu da tela ${saidasDe.get(t.id)!.saidas}x (${Math.max(1, Math.round(saidasDe.get(t.id)!.fora_seg / 60))} min fora)` : ''}</small></div><b className="mono">{t.nota}</b></div>) : <div className="empty">Nenhum simulado feito.</div>}</div></div>
           <div className="card"><h2 className="h2">Redações</h2><div className="list" style={{ marginTop: 6 }}>{reds?.length ? reds.map((x: any) => <Link key={x.id} href={`/professor/redacoes/${x.id}`} className="li"><div className="tx"><b>{x.redacao_temas?.titulo}</b><small>{x.status}</small></div>{x.status === 'corrigida' && <b className="mono">{x.nota}</b>}</Link>) : <div className="empty">Nenhuma redação.</div>}</div></div>
         </div>
       </div>

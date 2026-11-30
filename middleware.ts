@@ -10,13 +10,14 @@ export async function middleware(req: NextRequest) {
       setAll(list: { name: string; value: string; options: CookieOptions }[]) {
         list.forEach(({ name, value }) => req.cookies.set(name, value));
         res = NextResponse.next({ request: req });
-        list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
+        list.forEach(({ name, value, options }) => res.cookies.set(name, value, { ...options, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' }));
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims?.sub ? claims.claims : null;
   const p = req.nextUrl.pathname;
-  const privado = /^\/(aluno|professor|gestao|painel)(\/|$)/.test(p);
+  const privado = /^\/(aluno|professor|gestao|painel|conta)(\/|$)/.test(p);
   if (!user && privado) {
     const url = req.nextUrl.clone(); url.pathname = '/entrar'; url.search = '';
     return NextResponse.redirect(url);
