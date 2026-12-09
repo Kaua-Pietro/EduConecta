@@ -4,6 +4,7 @@ import { exigirPerfil } from '@/lib/sessao';
 import { riscoDe } from '@/lib/risco';
 import { Icon } from '@/components/Icon';
 import { Av, Pb, fmtMin } from '@/components/ui';
+import { Painel, pct, type Analise } from '@/components/Desempenho';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,9 @@ export default async function Aluno({ params }: { params: Promise<{ id: string }
     const { data: sd } = await db.from('tentativas').select('id,saidas,fora_seg').in('id', tent.map((t: any) => t.id));
     (sd ?? []).forEach((x: any) => saidasDe.set(x.id, x));
   }
+  // Análise por questão/competência (migração 0027): tolerante, não quebra a página se ainda não existir.
+  const { data: an } = await db.rpc('desempenho_do_aluno', { p_aluno: id });
+  const analise = (an ?? null) as Analise | null;
   const feitos = new Set((prog ?? []).filter(p => p.concluido_em).map(p => p.item_id));
   const por = new Map<string, { t: number; f: number }>();
   (itens ?? []).forEach((i: any) => { const n = i.modulos?.disciplinas?.nome ?? '—'; const c = por.get(n) ?? { t: 0, f: 0 }; c.t++; if (feitos.has(i.id)) c.f++; por.set(n, c); });
@@ -34,6 +38,7 @@ export default async function Aluno({ params }: { params: Promise<{ id: string }
       <div className="row sb"><Link href={perfil.papel === 'gestao' ? '/gestao/turmas?aba=acomp' : '/professor'} className="btn sm"><Icon n="left" s={14} /> Voltar</Link><Link href={`/professor/relatorio?aluno=${a.id}`} className="btn sm">Relatório (PDF/imagem)</Link></div>
       <div className="row sb"><div className="row"><Av nome={a.nome} /><div><h1 className="h1">{a.nome}</h1><p className="sub">{(turma as any)?.nome ?? 'Sem turma'} · {r.motivo}</p></div></div><span className={`pill ${r.nivel}`}>{r.rotulo}</span></div>
       <div className="facts"><div className="fact"><small>Estudo na semana</small><b>{fmtMin(a.min_semana)}</b></div><div className="fact"><small>Meta semanal</small><b>{fmtMin(a.meta_semanal_min)}</b></div><div className="fact"><small>Média nos simulados</small><b>{a.media ?? '–'}</b></div></div>
+      {analise && analise.respondidas > 0 && <><h2 className="h2" style={{ marginTop: 8 }}>Desempenho nas questões · acerto geral {pct(analise.acertos, analise.respondidas)}%</h2><Painel a={analise} /></>}
       <div className="cols">
         <div className="card"><h2 className="h2">Progresso por disciplina</h2>{por.size ? [...por.entries()].map(([n, c]) => <div key={n} style={{ marginTop: 14 }}><div className="row sb" style={{ marginBottom: 6 }}><span>{n}</span><span className="num sub">{c.f} de {c.t}</span></div><Pb p={(c.f / c.t) * 100} /></div>) : <div className="empty" style={{ marginTop: 10 }}>Sem conteúdo publicado para a turma.</div>}</div>
         <div className="stack">

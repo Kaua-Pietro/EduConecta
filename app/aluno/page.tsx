@@ -6,7 +6,7 @@ import { Pb, Pill, fmtMin, fmtPrazo, saudacao, primeiroNome } from '@/components
 import { LinhaItem, hrefItem, tituloItem } from '@/components/Linha';
 import { iniciais } from '@/lib/tipos';
 import { carregarGamificacao } from '@/lib/gamificacao';
-import { CaluCard } from '@/components/Gamificacao';
+import { CartaoJornada } from '@/components/Gamificacao';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,7 +102,7 @@ export default async function Hoje() {
         <div className="wel-pb"><div className="row sb"><span>Progresso geral nas trilhas</span><b>{geral}%</b></div><Pb p={geral} /></div>
       </section>
 
-      {xp && <CaluCard resumo={xp} mvp={mvp} nome={primeiroNome(perfil.nome)} />}
+      {xp && <CartaoJornada resumo={xp} mvp={mvp} nome={primeiroNome(perfil.nome)} aluno={perfil.id} />}
 
       <section>
         <h2 className="h2 sec">Especialmente para você</h2>

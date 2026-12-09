@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { Calu } from '@/components/Calu';
 import { Icon } from '@/components/Icon';
 import { Pb } from '@/components/ui';
-import { falaDoCalu, horaBrasilia, missoesDoDia, nivelDe, type Missao, type Mvp, type Resumo } from '@/lib/gamificacao';
+import { Celebracao, Chama, ContaAte } from '@/components/Animados';
+import { mensagemDoDia, diaBrasilia, horaBrasilia, missoesDoDia, nivelDe, type Missao, type Mvp, type Resumo } from '@/lib/gamificacao';
 
 export function ListaMissoes({ titulo, missoes }: { titulo: string; missoes: Missao[] }) {
   return (
@@ -38,26 +38,26 @@ export function CartaoMvp({ mvp }: { mvp: Mvp }) {
   );
 }
 
-// Cartão do Calu na tela inicial do aluno.
-export function CaluCard({ resumo, mvp, nome }: { resumo: Resumo; mvp: Mvp; nome: string }) {
+// Cartão da jornada (XP, nível e missões) na tela inicial do aluno.
+export function CartaoJornada({ resumo, mvp, nome, aluno }: { resumo: Resumo; mvp: Mvp; nome: string; aluno: string }) {
   const nv = nivelDe(resumo.total);
-  const fala = falaDoCalu(resumo, horaBrasilia(), nome, mvp);
+  const fala = mensagemDoDia(resumo, horaBrasilia(), nome, mvp);
   const missoes = missoesDoDia(resumo);
   const feitas = missoes.filter(m => m.atual >= m.meta).length;
   return (
-    <section className="card gm-card" aria-label="Calu e sua jornada">
+    <section className="card gm-card" aria-label="Sua jornada">
+      <Celebracao chave={aluno} nivel={nv.nivel} titulo={nv.titulo} feitas={feitas} total={missoes.length} dia={diaBrasilia()} />
       <div className="gm-topo">
-        <Calu humor={fala.humor} tamanho={104} decorativo />
         <div className="gm-fala">
           <p className="gm-balao">{fala.texto}</p>
           <div className="row" style={{ gap: 6 }}>
             <span className="pill wip">Nível {nv.nivel} · {nv.titulo}</span>
-            <span className={`pill ${resumo.sequencia > 0 ? 'warn' : ''}`}>{resumo.sequencia} {resumo.sequencia === 1 ? 'dia' : 'dias'} seguidos</span>
+            <span className={`pill ${resumo.sequencia > 0 ? 'warn' : ''}`}><Chama ativa={resumo.hoje > 0} />{resumo.sequencia} {resumo.sequencia === 1 ? 'dia' : 'dias'} seguidos</span>
           </div>
         </div>
       </div>
       <div className="gm-xp">
-        <div className="row sb"><small>{resumo.total} XP</small><small>{nv.falta} para o nível {nv.nivel + 1}</small></div>
+        <div className="row sb"><small><ContaAte valor={resumo.total} /> XP</small><small>{nv.falta} para o nível {nv.nivel + 1}</small></div>
         <Pb p={nv.pct} />
       </div>
       <div className="gm-rodape">

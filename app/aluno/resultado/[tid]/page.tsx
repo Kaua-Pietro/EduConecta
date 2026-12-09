@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { exigirPerfil } from '@/lib/sessao';
 import { Pb } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { Anel, ConfeteUmaVez, ContaAte } from '@/components/Animados';
 
 export const dynamic = 'force-dynamic';
 const L = 'ABCDEF';
@@ -19,14 +20,17 @@ export default async function Resultado({ params }: { params: Promise<{ tid: str
   qs.forEach(q => { const k = q.competencia ?? 'Geral'; const c = comp.get(k) ?? { a: 0, t: 0 }; c.t++; if (q.marcada === q.correta) c.a++; comp.set(k, c); });
   const min = Math.max(1, Math.ceil((new Date(t.finalizada_em).getTime() - new Date(t.iniciada_em).getTime()) / 60000));
   const nota = t.nota ?? 0;
+  const aprov = t.total ? Math.round(((t.acertos ?? 0) / t.total) * 100) : 0;
   const msg = nota >= 700 ? 'Muito bem! Você está acima da sua meta.' : nota >= 500 ? 'Bom caminho. Revise as questões erradas para subir a nota.' : 'Vamos reforçar o conteúdo. Revise as aulas e tente de novo.';
   return (
     <>
+      {aprov >= 70 && <ConfeteUmaVez chave={`res-${tid}`} />}
       <div className="row sb"><div><h1 className="h1">{t.treino ? 'Resultado do treino' : 'Resultado do simulado'}</h1><p className="sub">{msg}</p></div><div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><Link className="btn" href="/aluno/erros">Caderno de erros</Link><Link className="btn" href="/aluno/simulados">Voltar aos simulados</Link></div></div>
       <div className="cols">
         <div className="stack">
           <div className="card"><div className="row" style={{ gap: 28, alignItems: 'flex-end' }}>
-            <div><div className="sub" style={{ fontSize: 13 }}>{t.treino ? 'Treino sem nota oficial' : 'Sua nota (0 a 1000)'}</div><div className="score">{t.treino ? `${t.acertos}/${t.total}` : nota}</div></div>
+            <div><div className="sub" style={{ fontSize: 13 }}>{t.treino ? 'Treino sem nota oficial' : 'Sua nota (0 a 1000)'}</div><div className="score">{t.treino ? `${t.acertos}/${t.total}` : <ContaAte valor={nota} />}</div></div>
+            <Anel pct={aprov} tamanho={112} rotulo={`Aproveitamento: ${aprov}%`}><b>{aprov}%</b><small>de acerto</small></Anel>
             <div className="facts" style={{ flex: 1, minWidth: 200 }}><div className="fact"><small>Acertos</small><b>{t.acertos} de {t.total}</b></div><div className="fact"><small>Tempo gasto</small><b>{min} min</b></div></div></div></div>
           {qs.map((q, i) => (
             <div key={q.questao_id} className="card">

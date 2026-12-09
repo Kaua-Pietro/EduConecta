@@ -1,6 +1,5 @@
-import type { Humor } from '@/components/Calu';
 
-// Gamificação do Avança ENEM: Calu, o calango. Os pontos (XP) vêm do banco (migração 0022); aqui ficam só regras de exibição.
+// Gamificação do Avança ENEM. Os pontos (XP) vêm do banco (migração 0022); aqui ficam só regras de exibição.
 export type Resumo = {
   total: number; semana: number; hoje: number;
   tipos: Record<string, number>; tipos_hoje: Record<string, number>; tipos_semana: Record<string, number>;
@@ -62,25 +61,26 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'n5', nome: 'Nível 5', desc: 'Chegue ao nível 5', ok: r => nivelDe(r.total).nivel >= 5, prog: r => [Math.min(5, nivelDe(r.total).nivel), 5] },
 ];
 
-// ---- O que o Calu diz (muda conforme a situação; o texto é o mesmo o dia todo para não "piscar") ----
-export function falaDoCalu(r: Resumo, hora: number, nome: string, mvp: Mvp): { humor: Humor; texto: string } {
+// ---- Mensagem do dia (muda conforme a situação; o texto é o mesmo o dia todo para não "piscar") ----
+export function mensagemDoDia(r: Resumo, hora: number, nome: string, mvp: Mvp): { texto: string } {
   const missoes = missoesDoDia(r);
-  if (r.total === 0) return { humor: 'empolgado', texto: `Oi, ${nome}! Eu sou o Calu. Cada aula, simulado e redação vira XP. Bora começar?` };
-  if (mvp?.eu) return { humor: 'empolgado', texto: `Você foi o MVP da semana passada! Eu sabia que você ia longe, ${nome}.` };
-  if (hora >= 23 || hora < 5) return { humor: 'sono', texto: 'Já é tarde… descansar também faz parte de aprender. Boa noite!' };
-  if (missoes.every(m => m.atual >= m.meta)) return { humor: 'empolgado', texto: 'Missões do dia completas! Tô orgulhoso. Amanhã tem mais.' };
+  if (r.total === 0) return { texto: `Oi, ${nome}! Cada aula, simulado e redação vira XP. Bora começar?` };
+  if (mvp?.eu) return { texto: `Você foi o MVP da semana passada! Parabéns, ${nome}.` };
+  if (hora >= 23 || hora < 5) return { texto: 'Já é tarde… descansar também faz parte de aprender. Boa noite!' };
+  if (missoes.every(m => m.atual >= m.meta)) return { texto: 'Missões do dia completas! Muito bem. Amanhã tem mais.' };
   if (r.hoje > 0) {
     return r.sequencia >= 3
-      ? { humor: 'empolgado', texto: `${r.sequencia} dias seguidos! O Calu tá impressionado com você.` }
-      : { humor: 'feliz', texto: 'Boa! Você já garantiu a sequência de hoje. Que tal mais uma?' };
+      ? { texto: `${r.sequencia} dias seguidos! Isso é constância.` }
+        : { texto: 'Boa! Você já garantiu a sequência de hoje. Que tal mais uma?' };
   }
-  if (r.dias_sem_estudar !== null && r.dias_sem_estudar >= 3) return { humor: 'triste', texto: `O Calu tá com saudade, ${nome}… Volta com uma aula rapidinha?` };
+  if (r.dias_sem_estudar !== null && r.dias_sem_estudar >= 3) return { texto: `Sentimos sua falta, ${nome}… Volta com uma aula rapidinha?` };
   if (r.sequencia > 0) {
     return hora >= 18
-      ? { humor: 'pensativo', texto: `Ei… sua sequência de ${r.sequencia} ${r.sequencia > 1 ? 'dias' : 'dia'} acaba hoje. Uma aula já salva ela!` }
-      : { humor: 'feliz', texto: `Bom dia! Sua sequência de ${r.sequencia} ${r.sequencia > 1 ? 'dias' : 'dia'} depende de você hoje.` };
+      ? { texto: `Ei… sua sequência de ${r.sequencia} ${r.sequencia > 1 ? 'dias' : 'dia'} acaba hoje. Uma aula já salva ela!` }
+        : { texto: `Bom dia! Sua sequência de ${r.sequencia} ${r.sequencia > 1 ? 'dias' : 'dia'} depende de você hoje.` };
   }
-  return { humor: 'feliz', texto: `Bora, ${nome}? Uma aula já começa sua sequência.` };
+  return { texto: `Bora, ${nome}? Uma aula já começa sua sequência.` };
 }
 
+export const diaBrasilia = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 export const horaBrasilia = () => new Date(Date.now() - 3 * 3600000).getUTCHours();

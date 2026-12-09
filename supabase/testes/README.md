@@ -10,3 +10,8 @@ export PGHOST=localhost PGPORT=5432 PGUSER=postgres
 ```
 
 Saída: uma linha `ok` ou `FALHA` por teste. Qualquer FALHA indica uma brecha (ou um teste desatualizado).
+
+## Teste de carga do banco (`carga.sh`)
+`PGHOST=... PGUSER=postgres ./carga.sh [clientes] [segundos]` cria um banco com 400 alunos e mede, com `pgbench`, quanto o banco aguenta
+(tela inicial do aluno, entrega de prova, painéis de professor e gestão). `REBUILD=1` recria a massa de dados. O teste do **site** (páginas reais)
+fica em `teste-de-carga/`.

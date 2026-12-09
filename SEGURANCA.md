@@ -45,7 +45,7 @@ Os alunos são menores de idade: na dúvida, a regra é mostrar menos dados e da
 - [ ] *Rate Limits*: conferir limites de login, cadastro e e-mails (os padrões são razoáveis; reduza se houver abuso).
 - [ ] *Sessions*: tempo máximo de sessão (ex.: 7 dias) e *inactivity timeout*, se o plano permitir.
 - [ ] *Email*: ligar **Secure email change** e **Confirm email**.
-- [ ] Rodar as migrações **0016 a 0024**, uma por vez, em ordem.
+- [ ] Rodar as migrações **0016 a 0028**, uma por vez, em ordem.
 
 **CAPTCHA (Cloudflare Turnstile)** — o código já está pronto, falta a chave. **Siga esta ordem** para não travar o login:
 1. Crie um site Turnstile (gratuito) em dash.cloudflare.com → Turnstile, com os domínios do site. Guarde *Site key* e *Secret key*.
@@ -65,6 +65,7 @@ Se ligar o passo 3 antes do 2, ninguém consegue entrar. Para desligar: faça o 
   mas um nonce por requisição seria o próximo endurecimento (exige páginas dinâmicas).
 - **`npm audit` aponta `postcss` dentro do Next.** O problema só acontece ao processar CSS não confiável durante a compilação; o site não
   faz isso. Não há versão 15.x com correção; revisar a cada atualização do Next.
+- **Nesta etapa a carga do banco foi medida** com 50 conexões simultâneas (ver `supabase/testes/README.md`): painel de alertas é o mais pesado (~0,6 s), usado só por professores e gestão.
 - **Tempo de estudo e conclusão de aula são "na confiança".** Não dá para provar que alguém assistiu a um vídeo. Por isso o XP de
   foco tem teto diário. O MVP da semana vale como incentivo, não como nota.
 - **Professores compartilham o banco de questões e o conteúdo.** Um professor pode apagar item de outro. A gestão consegue recriar; se

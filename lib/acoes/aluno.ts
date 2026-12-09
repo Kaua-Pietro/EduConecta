@@ -106,6 +106,36 @@ export async function criarCartao(frente: string, verso: string, materia: string
   revalidatePath('/aluno/flashcards');
   return { ok: true };
 }
+// Transforma as questões que o aluno ainda erra em cartões (sem repetir os que já existem).
+export async function errosParaCartoes(): Promise<R & { criados?: number }> {
+  const db = await supabaseServer();
+  const { data: { user } } = await db.auth.getUser(); if (!user) return { ok: false, erro: 'Sessão expirada.' };
+  const { data: erros, error: e1 } = await db.rpc('meus_erros', { p_limite: 60 });
+  if (e1) return { ok: false, erro: /meus_erros|schema cache|does not exist/i.test(e1.message) ? 'A análise de desempenho ainda não foi ativada (falta a migração 0027).' : 'Não foi possível buscar seus erros agora. Tente de novo.' };
+  const lista = (erros ?? []) as any[];
+  if (lista.length === 0) return { ok: true, criados: 0 };
+  const { data: ja } = await db.from('flashcards').select('frente').eq('aluno_id', user.id).limit(300);
+  const jaLista = (ja ?? []) as any[];
+  const existentes = new Set(jaLista.map(c => c.frente));
+  const vaga = Math.max(0, 300 - jaLista.length);
+  if (vaga === 0) return { ok: false, erro: 'Você já tem 300 flashcards, o limite. Apague alguns para criar novos.' };
+  const letra = (i: number) => String.fromCharCode(65 + i);
+  const vistos = new Set<string>();
+  const novos = lista.map(q => {
+    const alts = (q.alternativas ?? []) as string[];
+    const frente = String(q.enunciado ?? '').trim().slice(0, 400);
+    const certa = alts[q.correta];
+    if (certa == null) return null;
+    const verso = (`Resposta: ${letra(q.correta)}) ${certa}` + (q.comentario ? `\n${q.comentario}` : '')).slice(0, 800);
+    return { aluno_id: user.id, frente, verso, materia: String(q.disciplina ?? '').slice(0, 40) || null, proxima: hojeSP() };
+  }).filter((c): c is NonNullable<typeof c> => !!c && !!c.frente && !existentes.has(c.frente) && !vistos.has(c.frente) && !!vistos.add(c.frente));
+  if (novos.length === 0) return { ok: true, criados: 0 };
+  novos.splice(vaga); // não passa do limite de 300: cria só o que cabe
+  const { error } = await db.from('flashcards').insert(novos);
+  if (error) return { ok: false, erro: /flashcards/.test(error.message) && !/Limite/.test(error.message) ? 'Flashcards ainda não ativados (falta a migração 0021).' : limpar(error.message) };
+  revalidatePath('/aluno/flashcards');
+  return { ok: true, criados: novos.length };
+}
 // Acertou: sobe uma caixa (volta mais tarde). Errou: volta para a caixa 0 e reaparece hoje.
 export async function revisarCartao(id: string, acertou: boolean): Promise<R> {
   const db = await supabaseServer();
@@ -129,7 +159,10 @@ export async function salvarPlano(dataProva: string, horas: number, dias: number
   const prova = String(dataProva ?? '').trim();
   if (!(h >= 1 && h <= 40)) return { ok: false, erro: 'Escolha entre 1 e 40 horas por semana.' };
   if (!d.length) return { ok: false, erro: 'Marque pelo menos um dia da semana.' };
-  if (prova && !/^\d{4}-\d{2}-\d{2}$/.test(prova)) return { ok: false, erro: 'Data da prova inválida.' };
+  if (prova) {
+    const t = new Date(prova + 'T12:00:00Z'); const hojeMs = Date.now();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(prova) || isNaN(+t) || t.toISOString().slice(0, 10) !== prova || +t < hojeMs - 2 * 86400000 || +t > hojeMs + 1100 * 86400000) return { ok: false, erro: 'Escolha uma data de prova a partir de hoje.' };
+  }
   const db = await supabaseServer();
   const { data: { user } } = await db.auth.getUser(); if (!user) return { ok: false, erro: 'Sessão expirada.' };
   const { error } = await db.from('plano_estudos').upsert({ aluno_id: user.id, data_prova: prova || null, horas_semana: h, dias: d });

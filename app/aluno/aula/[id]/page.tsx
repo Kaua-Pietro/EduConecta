@@ -6,10 +6,11 @@ import { Icon } from '@/components/Icon';
 import { Pill } from '@/components/ui';
 import { hrefItem, tituloItem } from '@/components/Linha';
 import { AulaAcoes } from './AulaAcoes';
+import { youtubeId } from '@/lib/video';
 
 export const dynamic = 'force-dynamic';
 
-const youtube = (u: string | null) => { const m = u?.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/); return m ? m[1] : null; };
+const youtube = youtubeId;
 
 export default async function Aula({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,14 +34,17 @@ export default async function Aula({ params }: { params: Promise<{ id: string }>
       <div className="row"><Link href="/aluno/trilhas" className="btn sm"><Icon n="left" s={14} /> Voltar</Link></div>
       <div className="cols">
         <div className="stack">
-          <div>
-            <div className="row" style={{ marginBottom: 8 }}><Pill tone="wip">{it.disciplina}</Pill>{it.competencia && <Pill>{it.competencia}</Pill>}</div>
-            <h1 className="h1">{tituloItem(it)}</h1>
+          <div className="row" style={{ alignItems: 'center', gap: 14, flexWrap: 'nowrap' }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="row" style={{ marginBottom: 8 }}><Pill tone="wip">{it.disciplina}</Pill>{it.competencia && <Pill>{it.competencia}</Pill>}</div>
+              <h1 className="h1">{tituloItem(it)}</h1>
+            </div>
           </div>
           {bloqueada ? (
             <div className="note"><Icon n="lock" s={14} /> Esta etapa ainda está bloqueada. Conclua as etapas anteriores desta trilha para liberar.</div>
           ) : it.tipo === 'video' ? (
             yt ? <div className="player" style={{ aspectRatio: '16/9', padding: 0, overflow: 'hidden' }}><iframe title={it.titulo} src={`https://www.youtube-nocookie.com/embed/${yt}`} allowFullScreen style={{ width: '100%', height: '100%', border: 0 }} /></div>
+               : it.url ? <div className="player"><span className="cap">Não conseguimos abrir o vídeo aqui. <a href={it.url} target="_blank" rel="noreferrer">Abrir o vídeo em outra aba</a></span></div>
                : <div className="player"><span className="cap">O professor ainda não anexou o vídeo desta aula.</span></div>
           ) : (
             <div className="doc"><Icon n="file" s={36} /><div><b>{it.titulo}</b><div className="sub">PDF · cerca de {it.minutos} min de leitura</div></div>

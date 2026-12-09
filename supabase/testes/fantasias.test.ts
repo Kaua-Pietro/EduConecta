@@ -1,0 +1,3 @@
+import { fantasiaDe as f } from '../../lib/fantasias';
+const c: [string, string|undefined][] = [['Educação Física','edfisica'],['Física','fisica'],['Ciências Sociais','sociologia'],['Parte diversificada','formatura'],['Artes','artes'],['Geografia','geografia'],['Língua Portuguesa','portugues'],['Matemática','matematica'],['Biologia','biologia'],['Ciências da Natureza','biologia'],['Inglês','ingles'],['Química','quimica'],['História do Brasil','historia'],['Filosofia','filosofia'],['Redação','portugues'],['Departamento','formatura'],[' ',undefined]];
+let n=0; for (const [i,e] of c){ const r=f(i.trim()?i:null); if(r!==e){n++;console.log('FALHA',i,r,e)} } console.log(n?'falhas':'fantasias ok');

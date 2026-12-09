@@ -1,9 +1,9 @@
 import { exigirPerfil } from '@/lib/sessao';
 import { Cab } from '@/components/Painel';
-import { Calu } from '@/components/Calu';
+import { Celebracao, Chama, ContaAte } from '@/components/Animados';
 import { Pb } from '@/components/ui';
 import { CartaoMvp, ListaMissoes } from '@/components/Gamificacao';
-import { CONQUISTAS, carregarGamificacao, falaDoCalu, horaBrasilia, missoesDaSemana, missoesDoDia, nivelDe } from '@/lib/gamificacao';
+import { CONQUISTAS, carregarGamificacao, mensagemDoDia, diaBrasilia, horaBrasilia, missoesDaSemana, missoesDoDia, nivelDe } from '@/lib/gamificacao';
 import { primeiroNome } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -29,14 +29,15 @@ export default async function Jornada() {
     );
   }
   const nv = nivelDe(resumo.total);
-  const fala = falaDoCalu(resumo, horaBrasilia(), primeiroNome(perfil.nome), mvp);
+  const fala = mensagemDoDia(resumo, horaBrasilia(), primeiroNome(perfil.nome), mvp);
+  const feitasHoje = missoesDoDia(resumo).filter(m => m.atual >= m.meta).length;
   const ganhas = CONQUISTAS.filter(c => c.ok(resumo)).length;
   return (
     <>
-      <Cab titulo="Minha jornada" sub="Estude, ganhe XP e suba de nível junto com o Calu." />
+      <Celebracao chave={perfil.id} nivel={nv.nivel} titulo={nv.titulo} feitas={feitasHoje} total={missoesDoDia(resumo).length} dia={diaBrasilia()} />
+      <Cab titulo="Minha jornada" sub="Estude, ganhe XP e suba de nível." />
       <section className="card">
         <div className="gm-hero">
-          <Calu humor={fala.humor} tamanho={150} decorativo />
           <div style={{ flex: 1, minWidth: 220 }} className="stack">
             <p className="gm-balao" style={{ marginLeft: 8 }}>{fala.texto}</p>
             <div>
@@ -46,9 +47,9 @@ export default async function Jornada() {
           </div>
         </div>
         <div className="gm-stats" style={{ marginTop: 16 }}>
-          <div><small>XP total</small><b>{resumo.total}</b></div>
-          <div><small>XP da semana</small><b>{resumo.semana}</b></div>
-          <div><small>Sequência</small><b>{resumo.sequencia} {resumo.sequencia === 1 ? 'dia' : 'dias'}</b></div>
+          <div><small>XP total</small><b><ContaAte valor={resumo.total} /></b></div>
+          <div><small>XP da semana</small><b><ContaAte valor={resumo.semana} /></b></div>
+          <div><small>Sequência</small><b><Chama ativa={resumo.hoje > 0} />{resumo.sequencia} {resumo.sequencia === 1 ? 'dia' : 'dias'}</b></div>
           <div><small>Melhor sequência</small><b>{resumo.melhor_sequencia} {resumo.melhor_sequencia === 1 ? 'dia' : 'dias'}</b></div>
         </div>
       </section>

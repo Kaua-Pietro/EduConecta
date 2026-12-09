@@ -1,0 +1,8 @@
+\set n random(1,400)
+select id as uid from carga_pessoas where n = :n \gset
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":":uid","role":"authenticated"}', true);
+select * from questoes_da_tentativa((select id from tentativas where aluno_id = ':uid' limit 1));
+select * from gabarito_da_tentativa((select id from tentativas where aluno_id = ':uid' and finalizada_em is not null limit 1));
+rollback;

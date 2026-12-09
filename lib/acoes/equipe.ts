@@ -1,4 +1,5 @@
 'use server';
+import { youtubeId } from '../video';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '../supabase/server';
@@ -63,7 +64,11 @@ export async function publicarItem(_: Estado, fd: FormData): Promise<Estado> {
   if (!moduloId) return no('Escolha um módulo ou crie um novo.');
   let url: string | null = txt(fd, 'url') || null, arquivo: string | null = null;
   if (tipo === 'video' && !url) return no('Cole o link do vídeo (YouTube).');
-  if (url && !/^https?:\/\//.test(url)) return no('O link precisa começar com http:// ou https://');
+  if (tipo === 'video' && url) {
+    const yt = youtubeId(url);
+    if (!yt) return no('Não reconheci esse link como um vídeo do YouTube. Copie o endereço pelo botão Compartilhar do vídeo.');
+    url = `https://www.youtube.com/watch?v=${yt}`;   // guarda sempre no formato padrão
+  } else if (url && !/^https?:\/\//.test(url)) return no('O link precisa começar com http:// ou https://');
   const file = fd.get('arquivo');
   if (tipo === 'pdf' && file instanceof File && file.size > 0) {
     if (file.type !== 'application/pdf') return no('Envie o arquivo em PDF.');

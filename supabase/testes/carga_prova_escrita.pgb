@@ -1,0 +1,11 @@
+\set n random(1,400)
+select id as uid from carga_pessoas where n = :n \gset
+select s.id as sim from simulados s where not exists (select 1 from tentativas t where t.aluno_id = ':uid' and t.simulado_id = s.id and not t.treino) limit 1 \gset
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":":uid","role":"authenticated"}', true);
+select iniciar_tentativa(':sim') as tid \gset
+select responder_questao(':tid', q.questao_id, 1::smallint) from questoes_da_tentativa(':tid') q;
+select finalizar_tentativa(':tid');
+select meu_xp();
+rollback;

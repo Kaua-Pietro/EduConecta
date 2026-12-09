@@ -4,3 +4,7 @@ node_modules
 .env
 next-env.d.ts
 *.tsbuildinfo
+
+# teste de carga: nunca versionar
+teste-de-carga/contas.csv
+teste-de-carga/sessoes-carga.json
